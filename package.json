@@ -1,0 +1,70 @@
+{
+  "name": "jarvis-lite",
+  "version": "3.0.0",
+  "description": "Jarvis Lite private operations console",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "electron electron-main.js",
+    "dist": "electron-builder --win nsis --x64",
+    "test": "node --test test_jarvis_core.js",
+    "check": "node --check app.js && node --check server.js && node --check electron-main.js && node --check openclaw_client.js && node --check jarvis_core.js && npm test"
+  },
+  "dependencies": {
+    "ws": "^8.21.0"
+  },
+  "devDependencies": {
+    "electron": "^41.3.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.local.jarvis-lite",
+    "productName": "Jarvis Lite",
+    "asar": true,
+    "asarUnpack": [
+      "server.js",
+      "openclaw_client.js",
+      "index.html",
+      "style.css",
+      "visual-v3.css",
+      "app.js",
+      "jarvis_core.js",
+      "app_icon.png",
+      "favicon.ico",
+      "node_modules/ws/**/*"
+    ],
+    "files": [
+      "app.js",
+      "jarvis_core.js",
+      "app_icon.png",
+      "electron-main.js",
+      "favicon.ico",
+      "index.html",
+      "openclaw_client.js",
+      "package.json",
+      "preload.js",
+      "server.js",
+      "style.css",
+      "visual-v3.css",
+      "node_modules/ws/**/*",
+      "!server_config.json",
+      "!server_state.json",
+      "!server_activity.log",
+      "!.server.pid",
+      "!dist/**/*",
+      "!*.tmp"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "favicon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Jarvis Lite"
+    },
+    "artifactName": "Jarvis-Lite-Setup-${version}.${ext}"
+  }
+}

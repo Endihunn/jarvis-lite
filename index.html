@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jarvis Lite · Consola personal</title>
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="icon" type="image/png" href="app_icon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="visual-v3.css">
+</head>
+<body class="theme-default" data-motion="cinematic" data-runtime="active" data-render-tier="full">
+  <!-- CUSTOM WINDOW TITLEBAR (solo visible dentro de Electron) -->
+  <header id="window-titlebar">
+    <div class="titlebar-left">
+      <div class="titlebar-reactor"></div>
+      <span class="titlebar-title">J.A.R.V.I.S. <em>Lite</em></span>
+    </div>
+    <div class="titlebar-controls">
+      <button id="win-btn-min" class="win-btn" aria-label="Minimizar" title="Minimizar">
+        <svg viewBox="0 0 12 12"><line x1="2.5" y1="6" x2="9.5" y2="6"/></svg>
+      </button>
+      <button id="win-btn-max" class="win-btn" aria-label="Maximizar" title="Maximizar / Restaurar">
+        <svg class="ico-max" viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" rx="1"/></svg>
+        <svg class="ico-restore" viewBox="0 0 12 12"><path d="M4.5 3.5 V2.5 H9.5 V7.5 H8.5"/><rect x="2.5" y="4.5" width="5" height="5" rx="1"/></svg>
+      </button>
+      <button id="win-btn-close" class="win-btn win-btn-close" aria-label="Ocultar en la bandeja" title="Ocultar en la bandeja">
+        <svg viewBox="0 0 12 12"><line x1="3" y1="3" x2="9" y2="9"/><line x1="9" y1="3" x2="3" y2="9"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- BOOT SEQUENCE OVERLAY -->
+  <div id="boot-screen" role="status" aria-live="polite" tabindex="0" title="Clic o Enter para saltar">
+    <div class="boot-reactor">
+      <div class="boot-ring r1"></div>
+      <div class="boot-ring r2"></div>
+      <div class="boot-ring r3"></div>
+      <div class="boot-core"></div>
+    </div>
+    <div class="boot-title">J.A.R.V.I.S.</div>
+    <div class="boot-log" id="boot-log">Inicializando núcleo...</div>
+    <div class="boot-bar"><div class="boot-bar-fill"></div></div>
+    <div class="boot-hint">Just A Rather Very Intelligent System</div>
+  </div>
+
+  <canvas id="theme-animation-canvas" aria-hidden="true"></canvas>
+  <div id="theme-atmosphere" class="theme-atmosphere" aria-hidden="true">
+    <div class="atmosphere-glow"></div>
+    <div class="atmosphere-horizon"></div>
+    <div class="atmosphere-orbits">
+      <i></i><i></i><i></i>
+    </div>
+    <div class="atmosphere-sweep"></div>
+    <div class="command-aperture">
+      <span class="aperture-shell"></span>
+      <span class="aperture-index"></span>
+      <span class="aperture-scan"></span>
+      <span class="aperture-crosshair"></span>
+      <span class="aperture-core"><i></i></span>
+    </div>
+    <div class="atmosphere-vignette"></div>
+  </div>
+  <div class="hud-veil"></div>
+
+  <!-- MOBILE HEADER -->
+  <header class="mobile-header">
+    <span class="mobile-logo">Jarvis Lite</span>
+    <button id="mobile-toggle" class="mobile-toggle-btn" aria-label="Abrir navegación" aria-expanded="false">
+      <svg viewBox="0 0 24 24">
+        <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
+      </svg>
+    </button>
+  </header>
+
+  <div id="app-container">
+    
+    <!-- SIDEBAR NAV -->
+    <aside id="sidebar">
+      <div class="logo-container">
+        <div class="logo-icon brand-mark" aria-hidden="true">
+          <span></span>
+        </div>
+        <div class="logo-lockup">
+          <span class="logo-text">Jarvis Lite</span>
+          <small>Private operations</small>
+        </div>
+      </div>
+
+      <nav>
+        <ul class="nav-menu">
+          <li class="nav-item active" data-view="dashboard">
+            <button>
+              <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+              <span data-i18n="nav_dashboard">Dashboard</span>
+            </button>
+          </li>
+          <li class="nav-item" data-view="todo">
+            <button>
+              <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+              <span data-i18n="nav_tasks">Tareas</span>
+            </button>
+          </li>
+          <li class="nav-item" data-view="calendar">
+            <button>
+              <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></svg>
+              <span data-i18n="nav_calendar">Calendario</span>
+            </button>
+          </li>
+          <li class="nav-item" data-view="shopping">
+            <button>
+              <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>
+              <span data-i18n="nav_shopping">Compras</span>
+            </button>
+          </li>
+          <li class="nav-item" data-view="travel">
+            <button>
+              <svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L14 19v-5.5l8 2.5z"/></svg>
+              <span data-i18n="nav_travel">Viajes</span>
+            </button>
+          </li>
+          <li class="nav-item" data-view="savings">
+            <button>
+              <svg viewBox="0 0 24 24"><path d="M21 7.28V5c0-1.1-.9-2-2-2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-2.28c.59-.35 1-.98 1-1.72V9c0-.74-.41-1.37-1-1.72zM20 9v6h-7V9h7zM5 5h14v.78c-.59.35-1 .98-1 1.72v6c0 .74.41 1.37 1 1.72V19H5V5z"/></svg>
+              <span data-i18n="nav_savings">Ahorros</span>
+            </button>
+          </li>
+          <li class="nav-item" data-view="expenses">
+            <button>
+              <svg viewBox="0 0 24 24"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
+              <span data-i18n="nav_expenses">Gastos</span>
+            </button>
+          </li>
+          <li class="nav-item" data-view="settings">
+            <button>
+              <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0.44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+              <span data-i18n="nav_settings">Configuración</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span>LOCAL · DRIVE</span>
+        <span class="app-version">v3.0.0</span>
+      </div>
+    </aside>
+
+    <!-- MAIN WINDOW -->
+    <main id="main-content">
+      <div class="mission-control" aria-label="Estado y comandos">
+        <div class="mission-status">
+          <span class="mission-pulse" aria-hidden="true"></span>
+          <div>
+            <span class="mission-status-label">JARVIS / LOCAL</span>
+            <small id="mission-sync-status">Preparando datos…</small>
+          </div>
+        </div>
+        <button id="open-command-palette" class="command-trigger" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg>
+          <span>Buscar, navegar o crear</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+        <div class="mission-clock" aria-label="Hora local">
+          <strong id="mission-clock">--:--</strong>
+          <small id="mission-date-code">--- --</small>
+        </div>
+      </div>
+      <div class="view-channel" aria-hidden="true">
+        <span class="view-channel-kicker">MÓDULO ACTIVO</span>
+        <strong id="view-channel-name">COMMAND DECK</strong>
+        <span class="view-channel-track"><i></i></span>
+        <span id="view-channel-state">LOCAL / SEGURO</span>
+      </div>
+      
+      <!-- ==========================================
+           DASHBOARD VIEW
+           ========================================== -->
+      <section id="view-dashboard" class="view-section active">
+        <div class="view-header">
+          <div class="view-title">
+            <span class="view-eyebrow">Briefing diario</span>
+            <h1 id="greeting-text">Buenas tardes, Darth</h1>
+            <p id="dashboard-date">Lunes, 8 de Junio de 2026</p>
+          </div>
+          <div class="view-actions">
+            <button id="quick-task-trigger" class="btn-secondary" type="button">
+              <span aria-hidden="true">＋</span> Capturar tarea
+            </button>
+            <button id="ask-jarvis-trigger" class="btn-primary" type="button">Consultar a Jarvis</button>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          
+          <div class="dashboard-left">
+            
+            <!-- Welcome Banner Card -->
+            <div class="glass-card welcome-banner">
+              <div class="briefing-copy">
+                <span class="module-code">SITREP / HOY</span>
+                <h2 data-i18n="dash_welcome_title">Tu día, en una sola pasada</h2>
+                <p id="welcome-banner-desc" data-i18n="dash_welcome_desc">Analizando tareas, agenda y presupuesto…</p>
+              </div>
+              <div id="day-flight-strip" class="day-flight-strip" aria-label="Agenda operativa del día">
+                <!-- Injected via JS -->
+              </div>
+            </div>
+
+            <!-- Stats Widgets Row -->
+            <div class="stats-row">
+              <button type="button" class="glass-card stat-widget" data-instrument="TASK VECTOR" onclick="switchView('todo')" aria-label="Abrir tareas">
+                <div class="stat-icon-wrap" style="background:rgba(139,92,246,0.15); color:var(--accent-purple);">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+                </div>
+                <div class="stat-value" id="stat-tasks">0</div>
+                <div class="stat-label" data-i18n="stat_tasks">Tareas</div>
+              </button>
+              <button type="button" class="glass-card stat-widget" data-instrument="TIME INDEX" onclick="switchView('calendar')" aria-label="Abrir calendario">
+                <div class="stat-icon-wrap" style="background:rgba(96,165,250,0.15); color:var(--accent-blue);">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></svg>
+                </div>
+                <div class="stat-value" id="stat-events">0</div>
+                <div class="stat-label" data-i18n="stat_events">Eventos</div>
+              </button>
+              <button type="button" class="glass-card stat-widget" data-instrument="RESERVE" onclick="switchView('savings')" aria-label="Abrir ahorros">
+                <div class="stat-icon-wrap" style="background:rgba(45,212,191,0.15); color:var(--accent-teal);">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M21 7.28V5c0-1.1-.9-2-2-2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-2.28c.59-.35 1-.98 1-1.72V9c0-.74-.41-1.37-1-1.72zM20 9v6h-7V9h7z"/></svg>
+                </div>
+                <div class="stat-value" id="stat-savings">0%</div>
+                <div class="stat-label" data-i18n="stat_savings">Ahorros</div>
+              </button>
+            </div>
+
+            <!-- Two Sub-widgets Grid -->
+            <div class="dashboard-widgets">
+              <div class="glass-card">
+                <h3 class="widget-title">
+                  <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                  <span data-i18n="widget_urgent_tasks">Tareas Urgentes</span>
+                </h3>
+                <div class="quick-list" id="quick-tasks-container">
+                  <!-- Injected via JS -->
+                </div>
+              </div>
+
+              <div class="glass-card">
+                <h3 class="widget-title">
+                  <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></svg>
+                  <span data-i18n="widget_next_event">Siguiente Evento</span>
+                </h3>
+                <div id="quick-event-container">
+                  <!-- Injected via JS -->
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="dashboard-right">
+            
+            <!-- Weather widget -->
+            <div class="glass-card weather-widget" data-condition="clear" data-daynight="day">
+              <div class="weather-topline">
+                <div>
+                  <span class="weather-live-code" id="weather-live-code">ATMOS / LIVE</span>
+                  <div class="weather-header" data-i18n="weather_header">Monitoreo de Clima</div>
+                </div>
+                <button id="btn-refresh-weather" type="button" onclick="updateWeatherInfo(true)" aria-label="Actualizar clima">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                </button>
+              </div>
+
+              <div class="weather-hero">
+                <div id="weather-icon-container" class="weather-scene" role="img" aria-label="Clima actual"></div>
+                <div class="weather-readout" aria-live="polite">
+                  <div class="weather-temp" id="weather-temp-val">--°C</div>
+                  <div class="weather-desc" id="weather-status-text">Cargando...</div>
+                  <div class="weather-city" id="weather-city-val">Ciudad de México</div>
+                  <div class="weather-today-range" id="weather-today-range">Mín --° · Máx --°</div>
+                </div>
+              </div>
+
+              <div class="weather-telemetry" aria-label="Telemetría del clima">
+                <div><span>SENSACIÓN</span><strong id="weather-apparent-val">--°</strong></div>
+                <div><span>HUMEDAD</span><strong id="weather-humidity-val">--%</strong></div>
+                <div><span>VIENTO</span><strong id="weather-wind-val">-- km/h</strong></div>
+                <div><span>PRECIP.</span><strong id="weather-precip-val">-- mm</strong></div>
+              </div>
+
+              <div class="weather-observation-line">
+                <span id="weather-dayphase-val">Observación actual</span>
+                <time id="weather-update-time">--:--</time>
+              </div>
+
+              <div id="weather-forecast-container">
+                <div class="weather-forecast-title" data-i18n="weather_forecast_title">Pronóstico de 3 Días</div>
+                <div id="weather-forecast-list"></div>
+              </div>
+            </div>
+
+            <!-- Motivation Quote Widget -->
+            <div class="glass-card quote-widget" style="flex-grow: 1;">
+              <span class="quote-channel">TRANSMISIÓN / HOY</span>
+              <div class="quote-text" id="quote-text-el">
+                "La mejor manera de predecir el futuro es creándolo."
+              </div>
+              <div class="quote-author" id="quote-author-el">Peter Drucker</div>
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TODO VIEW
+           ========================================== -->
+      <section id="view-todo" class="view-section">
+        <div class="view-header">
+          <div class="view-title">
+            <h1 data-i18n="todo_title">Lista de Tareas</h1>
+            <p data-i18n="todo_subtitle">Organiza tus actividades diarias y define prioridades</p>
+          </div>
+        </div>
+
+        <div class="glass-card" style="margin-bottom: 24px;">
+          <form id="todo-form" class="input-group">
+            <input type="text" id="todo-input" class="input-style" placeholder="Escribe una nueva tarea..." data-i18n-placeholder="todo_placeholder" aria-label="Descripción de la tarea" required>
+            
+            <select id="todo-priority" class="select-style" aria-label="Prioridad de la tarea">
+              <option value="high" data-i18n="todo_prio_high">Alta Prioridad</option>
+              <option value="medium" data-i18n="todo_prio_med" selected>Media Prioridad</option>
+              <option value="low" data-i18n="todo_prio_low">Baja Prioridad</option>
+            </select>
+
+            <select id="todo-category" class="select-style" aria-label="Categoría de la tarea">
+              <option value="Trabajo" data-i18n="cat_work">💼 Trabajo</option>
+              <option value="Personal" data-i18n="cat_personal" selected>👤 Personal</option>
+              <option value="Compras" data-i18n="cat_shopping">🛒 Compras</option>
+              <option value="Viajes" data-i18n="cat_travel">✈️ Viajes</option>
+            </select>
+
+            <input type="date" id="todo-due-date" class="input-style task-due-input" aria-label="Fecha límite de la tarea" title="Fecha límite">
+
+            <button type="submit" class="btn-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+              <span data-i18n="todo_btn_add">Añadir</span>
+            </button>
+          </form>
+
+          <div class="todo-filters">
+            <button class="filter-btn active" data-filter="all" data-i18n="filter_all">Todas</button>
+            <button class="filter-btn" data-filter="active" data-i18n="filter_pending">Pendientes</button>
+            <button class="filter-btn" data-filter="completed" data-i18n="filter_completed">Completadas</button>
+            <button class="filter-btn" data-filter="high" data-i18n="filter_high">Alta</button>
+            <button class="filter-btn" data-filter="medium" data-i18n="filter_medium">Media</button>
+            <button class="filter-btn" data-filter="low" data-i18n="filter_low">Baja</button>
+          </div>
+
+          <div class="todo-list-wrap" id="todo-list-container">
+            <!-- Injected via JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           CALENDAR VIEW
+           ========================================== -->
+      <section id="view-calendar" class="view-section">
+        <div class="view-header">
+          <div class="view-title">
+            <h1 data-i18n="cal_title">Calendario y Eventos</h1>
+            <p data-i18n="cal_subtitle">Visualiza tus compromisos, recordatorios y eventos planificados</p>
+          </div>
+        </div>
+
+        <div class="calendar-layout">
+          
+          <div class="glass-card calendar-card">
+            <div class="calendar-nav">
+              <button class="btn-icon" id="cal-prev" aria-label="Anterior">
+                <svg viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+              </button>
+              <span class="calendar-month-year" id="cal-month-year">Junio 2026</span>
+              <button class="btn-icon" id="cal-next" aria-label="Siguiente">
+                <svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+              </button>
+            </div>
+
+            <div class="calendar-grid" id="calendar-grid-container">
+              <!-- Grid header and cells will be injected by JS -->
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <h3 class="widget-title" style="margin-bottom:20px;" data-i18n="cal_heading_new">Nuevo Evento</h3>
+            
+            <form id="event-form" style="display:flex; flex-direction:column; gap:12px; margin-bottom:24px;">
+              <input type="text" id="event-title" class="input-style" placeholder="Nombre del evento..." data-i18n-placeholder="cal_placeholder_name" required>
+              <input type="date" id="event-date" class="input-style" required>
+              <input type="time" id="event-time" class="input-style" required>
+              
+              <select id="event-type" class="select-style">
+                <option value="event" data-i18n="cal_type_event">🎉 Evento</option>
+                <option value="travel" data-i18n="cal_type_travel">✈️ Viaje</option>
+                <option value="reminder" data-i18n="cal_type_reminder" selected>⏰ Recordatorio</option>
+                <option value="birthday" data-i18n="cal_type_birthday">🎂 Cumpleaños</option>
+                <option value="important" data-i18n="cal_type_important">⭐ Día Importante</option>
+              </select>
+
+              <textarea id="event-desc" class="input-style" placeholder="Descripción / Agenda..." data-i18n-placeholder="cal_placeholder_desc" rows="2" style="resize: none;"></textarea>
+
+              <button type="submit" class="btn-primary" style="justify-content:center;" data-i18n="cal_btn_save">Guardar Evento</button>
+            </form>
+
+            <h3 class="widget-title" style="margin-bottom:15px;" data-i18n="cal_heading_month">Eventos de este Mes</h3>
+            <div class="calendar-events-list" id="calendar-events-container">
+              <!-- Injected via JS -->
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ==========================================
+           SHOPPING VIEW
+           ========================================== -->
+      <section id="view-shopping" class="view-section">
+        <div class="view-header">
+          <div class="view-title">
+            <h1 data-i18n="shop_title">Lista de Compras</h1>
+            <p data-i18n="shop_subtitle">Lleva un registro de los artículos que necesitas comprar</p>
+          </div>
+        </div>
+
+        <div class="shopping-grid">
+          
+          <div class="glass-card shopping-summary-card" style="margin-bottom: 5px;">
+            <div>
+              <span style="font-size:0.85rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;" data-i18n="shop_budget">Presupuesto Estimado</span>
+              <h2 id="shopping-total" style="font-family:var(--font-title); font-size:2rem; font-weight:700; color:var(--accent-teal); margin-top:4px;">$0.00</h2>
+            </div>
+            <button class="filter-btn" id="btn-clear-purchased" style="border-color:rgba(239, 68, 68, 0.4); color:#f87171;" data-i18n="shop_clear">Limpiar Comprados</button>
+          </div>
+
+          <div class="glass-card">
+            <form id="shopping-form" class="input-group">
+              <input type="text" id="shopping-name" class="input-style" placeholder="¿Qué necesitas comprar?" data-i18n-placeholder="shop_placeholder_name" required>
+              <input type="number" id="shopping-price" class="input-style" style="max-width: 140px;" placeholder="Precio est." data-i18n-placeholder="shop_placeholder_price" step="0.01" min="0">
+              
+              <select id="shopping-category" class="select-style">
+                <option value="grocery" data-i18n="shop_cat_grocery">🛒 Despensa</option>
+                <option value="tech" data-i18n="shop_cat_tech">💻 Tecnología</option>
+                <option value="clothes" data-i18n="shop_cat_clothes">👕 Ropa</option>
+                <option value="home" data-i18n="shop_cat_home">🏠 Hogar</option>
+              </select>
+
+              <button type="submit" class="btn-primary" data-i18n="todo_btn_add">Añadir</button>
+            </form>
+
+            <div class="shopping-list" id="shopping-list-container">
+              <!-- Injected via JS -->
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TRAVEL VIEW
+           ========================================== -->
+      <section id="view-travel" class="view-section">
+        <div class="view-header">
+          <div class="view-title">
+            <h1 data-i18n="travel_title">Recordatorio de Viajes</h1>
+            <p data-i18n="travel_subtitle">Planifica tus aventuras, transportes y listas de equipaje</p>
+          </div>
+        </div>
+
+        <div class="glass-card" style="margin-bottom: 24px;">
+          <h3 class="widget-title" data-i18n="travel_heading_new">Planificar Nuevo Viaje</h3>
+          <form id="travel-form" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px; align-items: end;">
+            <div>
+              <label style="font-size:0.8rem; color:var(--text-muted); display:block; margin-bottom:6px;" data-i18n="travel_lbl_dest">Destino</label>
+              <input type="text" id="travel-dest" class="input-style" style="width:100%;" placeholder="París, Cancún, etc." required>
+            </div>
+            <div>
+              <label style="font-size:0.8rem; color:var(--text-muted); display:block; margin-bottom:6px;" data-i18n="travel_lbl_start">Fecha de Salida</label>
+              <input type="date" id="travel-start" class="input-style" style="width:100%;" required>
+            </div>
+            <div>
+              <label style="font-size:0.8rem; color:var(--text-muted); display:block; margin-bottom:6px;" data-i18n="travel_lbl_transport">Transporte / Vuelo</label>
+              <input type="text" id="travel-transport" class="input-style" style="width:100%;" placeholder="Vuelo AM-243, Autobús">
+            </div>
+            <div>
+              <label style="font-size:0.8rem; color:var(--text-muted); display:block; margin-bottom:6px;" data-i18n="travel_lbl_hotel">Alojamiento</label>
+              <input type="text" id="travel-hotel" class="input-style" style="width:100%;" placeholder="Hotel / Airbnb">
+            </div>
+            <button type="submit" class="btn-primary" style="justify-content:center; height:50px;" data-i18n="travel_btn_create">Crear Viaje</button>
+          </form>
+        </div>
+
+        <div class="travel-grid" id="travel-grid-container">
+          <!-- Travel Cards will be injected here -->
+        </div>
+      </section>
+
+      <!-- ==========================================
+           SAVINGS PLAN VIEW
+           ========================================== -->
+      <section id="view-savings" class="view-section">
+        <div class="view-header">
+          <div class="view-title">
+            <h1 data-i18n="savings_title">Plan de Ahorros</h1>
+            <p data-i18n="savings_subtitle">Define tus metas financieras y monitorea tu progreso constantemente</p>
+          </div>
+        </div>
+
+        <div class="glass-card" style="margin-bottom:24px;">
+          <h3 class="widget-title" data-i18n="savings_heading_new">Nueva Meta de Ahorro</h3>
+          <form id="savings-form" class="input-group">
+            <input type="text" id="savings-name" class="input-style" placeholder="¿Para qué estás ahorrando? (ej. Laptop nueva, Europa)" data-i18n-placeholder="savings_placeholder_name" required>
+            <input type="number" id="savings-target" class="input-style" style="max-width:180px;" placeholder="Monto objetivo ($)" data-i18n-placeholder="savings_placeholder_target" required min="1">
+            <input type="number" id="savings-current" class="input-style" style="max-width:180px;" placeholder="Ahorro inicial ($)" data-i18n-placeholder="savings_placeholder_initial" min="0" value="0">
+            <button type="submit" class="btn-primary" data-i18n="savings_btn_create">Establecer Meta</button>
+          </form>
+        </div>
+
+        <div class="savings-goals-container" id="savings-grid-container">
+          <!-- Savings Cards injected here -->
+        </div>
+      </section>
+
+      <!-- ==========================================
+           EXPENSES VIEW
+           ========================================== -->
+      <section id="view-expenses" class="view-section">
+        <div class="view-header">
+          <div class="view-title">
+            <h1 data-i18n="exp_title">Registro de Gastos</h1>
+            <p data-i18n="exp_subtitle">Controla tus finanzas, clasifica tus gastos y mantén tu presupuesto a raya</p>
+          </div>
+        </div>
+
+        <!-- Stats Grid Row -->
+        <div class="stats-row" style="margin-bottom: 24px;">
+          <div class="glass-card stat-widget" style="flex: 1;">
+            <div class="stat-icon-wrap" style="background:rgba(239, 68, 68, 0.15); color:#f87171;">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+            </div>
+            <div class="stat-value" id="exp-total-spent">$0.00</div>
+            <div class="stat-label" data-i18n="exp_stat_total">Total Gastado</div>
+          </div>
+          <div class="glass-card stat-widget" style="flex: 1;">
+            <div class="stat-icon-wrap" id="exp-budget-icon-wrap" style="background:rgba(45, 212, 191, 0.15); color:var(--accent-teal);">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M21 7.28V5c0-1.1-.9-2-2-2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-2.28c.59-.35 1-.98 1-1.72V9c0-.74-.41-1.37-1-1.72zM20 9v6h-7V9h7z"/></svg>
+            </div>
+            <div class="stat-value" id="exp-remaining-budget">$0.00</div>
+            <div class="stat-label" data-i18n="exp_stat_budget">Presupuesto Restante</div>
+            <div class="budget-progress-container" style="width: 100%; height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; margin-top: 8px; overflow: hidden;">
+              <div id="exp-budget-progress-bar" style="width: 0%; height: 100%; background: var(--accent-teal); border-radius: 3px; transition: width 0.4s ease, background 0.4s ease;"></div>
+            </div>
+          </div>
+          <div class="glass-card stat-widget" style="flex: 1;">
+            <div class="stat-icon-wrap" style="background:rgba(251, 146, 60, 0.15); color:#fb923c;">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
+            </div>
+            <div class="stat-value" id="exp-largest-spent">$0.00</div>
+            <div class="stat-label" data-i18n="exp_stat_largest">Gasto Mayor</div>
+          </div>
+        </div>
+
+        <div class="expenses-layout">
+          <!-- Left Column: Form -->
+          <div class="glass-card expenses-form-card" style="padding: 24px; margin-bottom: 24px;">
+            <h3 class="widget-title" style="margin-bottom: 20px;" data-i18n="exp_heading_new">Registrar Nuevo Gasto</h3>
+            <form id="expenses-form" style="display: flex; flex-direction: column; gap: 16px;">
+              <div class="form-group">
+                <label for="exp-input-desc" data-i18n="exp_lbl_desc" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px;">Concepto</label>
+                <input type="text" id="exp-input-desc" class="input-style" style="width: 100%;" placeholder="Ej. Supermercado, Almuerzo, Uber..." required>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div class="form-group">
+                  <label for="exp-input-amount" data-i18n="exp_lbl_amount" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px;">Monto ($)</label>
+                  <input type="number" id="exp-input-amount" class="input-style" style="width: 100%;" min="0.01" step="0.01" placeholder="0.00" required>
+                </div>
+                <div class="form-group">
+                  <label for="exp-input-date" data-i18n="exp_lbl_date" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px;">Fecha</label>
+                  <input type="date" id="exp-input-date" class="input-style" style="width: 100%;" required>
+                </div>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div class="form-group">
+                  <label for="exp-input-category" data-i18n="exp_lbl_category" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px;">Categoría</label>
+                  <select id="exp-input-category" class="select-style" style="width: 100%;">
+                    <option value="food" data-i18n="exp_cat_food">🍕 Comida</option>
+                    <option value="transport" data-i18n="exp_cat_transport">🚗 Transporte</option>
+                    <option value="services" data-i18n="exp_cat_services">🔌 Servicios</option>
+                    <option value="entertainment" data-i18n="exp_cat_entertainment">🍿 Entretenimiento</option>
+                    <option value="other" data-i18n="exp_cat_other">📦 Otros</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="exp-input-method" data-i18n="exp_lbl_method" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px;">Método de Pago</label>
+                  <select id="exp-input-method" class="select-style" style="width: 100%;">
+                    <option value="cash" data-i18n="exp_method_cash">Efectivo</option>
+                    <option value="card" data-i18n="exp_method_card">Tarjeta</option>
+                    <option value="transfer" data-i18n="exp_method_transfer">Transferencia</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="btn-primary" style="margin-top: 10px; width: 100%;" data-i18n="exp_btn_save">Guardar Gasto</button>
+            </form>
+          </div>
+
+          <!-- Right Column: Category chart analysis -->
+          <div class="glass-card expenses-analysis-card" style="padding: 24px; margin-bottom: 24px;">
+            <h3 class="widget-title" style="margin-bottom: 20px;" data-i18n="exp_heading_categories">Distribución por Categorías</h3>
+            <div id="exp-categories-container" style="display: flex; flex-direction: column; gap: 16px;">
+              <!-- Dynamically populated category progress bars -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Transactions History -->
+        <div class="glass-card" style="padding: 24px;">
+          <h3 class="widget-title" style="margin-bottom: 20px;" data-i18n="exp_heading_history">Historial de Transacciones</h3>
+          <div class="quick-list" id="exp-history-container">
+            <!-- Dynamic transactions rows -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           SETTINGS VIEW
+           ========================================== -->
+      <section id="view-settings" class="view-section">
+        <div class="view-header">
+          <div class="view-title">
+            <h1 data-i18n="settings_title">Configuración</h1>
+            <p data-i18n="settings_subtitle">Personaliza tu consola, integraciones y protección de datos</p>
+          </div>
+        </div>
+
+        <div class="glass-card settings-section-card">
+
+          <!-- AI Engine · OpenClaw status panel -->
+          <div class="settings-row openclaw-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label" data-i18n="settings_engine">Motor de IA · OpenClaw</span>
+              <span class="settings-subtext" data-i18n="settings_engine_sub">El chat, la voz y Telegram corren por el gateway local de OpenClaw (Ghost). Este es el cerebro real del asistente.</span>
+            </div>
+            <div class="openclaw-panel">
+              <div class="oc-status-line">
+                <span id="openclaw-status-dot" class="oc-dot checking"></span>
+                <span id="openclaw-status-text" class="oc-status-text">Comprobando gateway…</span>
+              </div>
+              <div class="oc-meta">
+                <div class="oc-meta-item">
+                  <span class="oc-meta-k" data-i18n="oc_model">Modelo</span>
+                  <span id="openclaw-model" class="oc-meta-v">—</span>
+                </div>
+                <div class="oc-meta-item">
+                  <span class="oc-meta-k" data-i18n="oc_port">Puerto</span>
+                  <span id="openclaw-port" class="oc-meta-v">—</span>
+                </div>
+                <div class="oc-meta-item">
+                  <span class="oc-meta-k" data-i18n="oc_session">Sesión</span>
+                  <span id="openclaw-session" class="oc-meta-v">—</span>
+                </div>
+              </div>
+              <button id="btn-openclaw-test" class="oc-test-btn" data-i18n="oc_test">Probar conexión</button>
+            </div>
+          </div>
+
+          <!-- Language Setting Row -->
+          <div class="settings-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label" data-i18n="settings_lang">Idioma del Sistema</span>
+              <span class="settings-subtext" data-i18n="settings_lang_sub">Elige el idioma global para etiquetas e inputs del asistente</span>
+            </div>
+            <div>
+              <select id="settings-lang-select" class="select-style" style="min-width: 200px;">
+                <option value="es">Español (ES)</option>
+                <option value="en">English (EN)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Color Theme Row -->
+          <div class="settings-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label" data-i18n="settings_theme">Tema Visual</span>
+              <span class="settings-subtext" data-i18n="settings_theme_sub">Cambia el estilo visual, brillos y gradientes del fondo</span>
+            </div>
+            <div class="theme-lab">
+              <select id="settings-theme-select" class="select-style" style="min-width: 200px;">
+                <option value="stark" data-i18n="theme_opt_stark">Private Ops (J.A.R.V.I.S.)</option>
+                <option value="default" data-i18n="theme_opt_default">Glass Violeta</option>
+                <option value="ocean" data-i18n="theme_opt_ocean">Océano Profundo</option>
+                <option value="matrix" data-i18n="theme_opt_matrix">Consola Matrix</option>
+                <option value="lava" data-i18n="theme_opt_lava">Lava Volcánica</option>
+                <option value="peace" data-i18n="theme_opt_peace">Calma Verde (Paz)</option>
+              </select>
+              <div id="theme-preview-deck" class="theme-preview-deck" aria-label="Vista previa de temas">
+                <button type="button" class="theme-choice" data-theme-choice="stark"><span class="theme-thumb"></span><strong>Private Ops</strong></button>
+                <button type="button" class="theme-choice" data-theme-choice="default"><span class="theme-thumb"></span><strong>Violeta</strong></button>
+                <button type="button" class="theme-choice" data-theme-choice="ocean"><span class="theme-thumb"></span><strong>Océano</strong></button>
+                <button type="button" class="theme-choice" data-theme-choice="matrix"><span class="theme-thumb"></span><strong>Matrix</strong></button>
+                <button type="button" class="theme-choice" data-theme-choice="lava"><span class="theme-thumb"></span><strong>Lava</strong></button>
+                <button type="button" class="theme-choice" data-theme-choice="peace"><span class="theme-thumb"></span><strong>Calma</strong></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label" data-i18n="settings_motion">Movimiento visual</span>
+              <span class="settings-subtext" data-i18n="settings_motion_sub">Controla la intensidad de fondos, clima y transiciones</span>
+            </div>
+            <div>
+              <select id="settings-motion-select" class="select-style" style="min-width: 200px;">
+                <option value="cinematic" data-i18n="motion_opt_cinematic">Cinemático</option>
+                <option value="subtle" data-i18n="motion_opt_subtle">Sutil</option>
+                <option value="system" data-i18n="motion_opt_system">Seguir Windows</option>
+                <option value="off" data-i18n="motion_opt_off">Sin movimiento</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Personal profile -->
+          <div class="settings-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label" data-i18n="settings_profile">Perfil personal</span>
+              <span class="settings-subtext" data-i18n="settings_profile_sub">Personaliza cómo te saluda Jarvis y cómo muestra tus importes</span>
+            </div>
+            <div class="settings-inline-controls">
+              <input type="text" id="settings-profile-name" class="input-style" maxlength="40" value="Darth" aria-label="Nombre para el saludo">
+              <select id="settings-currency-select" class="select-style" aria-label="Moneda">
+                <option value="MXN">MXN · Peso mexicano</option>
+                <option value="USD">USD · US Dollar</option>
+                <option value="EUR">EUR · Euro</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Monthly Budget Limit Row -->
+          <div class="settings-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label" data-i18n="settings_budget">Límite de Presupuesto Mensual</span>
+              <span class="settings-subtext" data-i18n="settings_budget_sub">Establece el límite de tus gastos para el control presupuestario mensual</span>
+            </div>
+            <div>
+              <input type="number" id="settings-budget-input" class="input-style" style="min-width: 200px; max-width: 200px;" min="0" value="1000">
+            </div>
+          </div>
+
+          <!-- Weather Location Row -->
+          <div class="settings-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label" data-i18n="settings_weather_city">Ubicación del Clima</span>
+              <span class="settings-subtext" data-i18n="settings_weather_city_sub">Escribe la ciudad de la que deseas ver el clima y pronóstico</span>
+            </div>
+            <div>
+              <input type="text" id="settings-weather-city-input" class="input-style" style="min-width: 200px; max-width: 200px;" value="Ciudad de México, México">
+            </div>
+          </div>
+
+          <!-- Google Calendar Sync Row -->
+          <div class="settings-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label" data-i18n="settings_gcal">Google Calendar Sync</span>
+              <span class="settings-subtext" data-i18n="settings_gcal_sub">Sincroniza tus eventos bidireccionalmente con tu cuenta primaria de Google</span>
+            </div>
+            <div>
+              <div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start;">
+                <div id="gcal-status-text" style="font-size: 0.9rem; font-weight: 600; color: var(--text-secondary);">
+                  Estado: Desconectado
+                </div>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                  <button id="btn-gcal-connect" class="btn-primary" style="padding: 10px 18px; font-size: 0.85rem;" data-i18n="settings_gcal_connect_btn">
+                    Conectar con Google
+                  </button>
+                  <button id="btn-gcal-sync" class="btn-primary" style="padding: 10px 18px; font-size: 0.85rem; display: none; background: var(--grad-teal);" data-i18n="settings_gcal_sync_btn">
+                    Sincronizar Ahora
+                  </button>
+                  <button id="btn-gcal-disconnect" class="btn-primary" style="padding: 10px 18px; font-size: 0.85rem; display: none; background: rgba(239, 68, 68, 0.4); border-color: #f87171;" data-i18n="settings_gcal_disconnect_btn">
+                    Desconectar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Data vault -->
+          <div class="settings-row data-vault-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label" data-i18n="settings_data">Bóveda de datos</span>
+              <span class="settings-subtext" data-i18n="settings_data_sub">Exporta o fusiona una instantánea completa. Las credenciales nunca se incluyen.</span>
+              <span id="data-vault-status" class="data-vault-status">Preparando almacenamiento…</span>
+            </div>
+            <div class="data-vault-actions">
+              <button id="btn-export-data" class="btn-secondary" type="button">Exportar respaldo</button>
+              <button id="btn-import-data" class="btn-secondary" type="button">Importar y fusionar</button>
+            </div>
+          </div>
+
+          <!-- Legacy / Advanced divider -->
+          <div class="settings-divider">
+            <span data-i18n="settings_legacy">Avanzado · Legacy (DeepSeek directo — el chat ya no lo usa)</span>
+          </div>
+
+          <!-- DeepSeek API Key Row -->
+          <div class="settings-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label" data-i18n="settings_apikey">DeepSeek API Key</span>
+              <span class="settings-subtext" data-i18n="settings_apikey_sub">Necesario para habilitar el asistente AI flotante. Guardado localmente en tu navegador</span>
+            </div>
+            <div>
+              <input type="password" id="settings-api-key" class="input-style" style="width: 100%; max-width: 400px;" placeholder="sk-...">
+            </div>
+          </div>
+
+          <!-- Telegram Bot Integration Row -->
+          <div class="settings-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label" data-i18n="settings_telegram">Conectividad de Telegram</span>
+              <span class="settings-subtext" data-i18n="settings_telegram_sub">Token de Telegram Bot para interactuar con Jarvis. Créalo en Telegram con @BotFather</span>
+            </div>
+            <div>
+              <div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start; width: 100%;">
+                <input type="password" id="settings-telegram-token" class="input-style" style="width: 100%; max-width: 400px;" placeholder="123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ...">
+                <div id="telegram-status-text" style="font-size: 0.9rem; font-weight: 600; color: var(--text-secondary);">
+                  Estado: Desconectado
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI Model Selection Row -->
+          <div class="settings-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label" data-i18n="settings_model">Modelo de Lenguaje</span>
+              <span class="settings-subtext" data-i18n="settings_model_sub">Modelo de DeepSeek a utilizar para los comandos del chat</span>
+            </div>
+            <div>
+              <select id="settings-model-select" class="select-style" style="min-width: 200px;">
+                <option value="deepseek-chat">deepseek-chat</option>
+                <option value="deepseek-coder">deepseek-coder</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Custom API Endpoint Override Row -->
+          <div class="settings-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label" data-i18n="settings_url">API URL Base</span>
+              <span class="settings-subtext" data-i18n="settings_url_sub">URL base para el endpoint (por si usas un proxy local u otro servidor)</span>
+            </div>
+            <div>
+              <input type="text" id="settings-api-url" class="input-style" style="width: 100%; max-width: 400px;" value="https://api.deepseek.com/v1">
+            </div>
+          </div>
+
+          <!-- Save Button -->
+          <div style="margin-top: 10px; display: flex; justify-content: flex-end;">
+            <button id="btn-save-settings" class="btn-primary">
+              <span data-i18n="settings_save_btn">Guardar Cambios</span>
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- GLOBAL COMMAND PALETTE -->
+  <div id="command-palette" class="command-palette" aria-hidden="true">
+    <div class="command-backdrop" data-command-close></div>
+    <section class="command-dialog" role="dialog" aria-modal="true" aria-labelledby="command-title">
+      <header class="command-dialog-header">
+        <div>
+          <span class="module-code">COMMAND / K</span>
+          <h2 id="command-title">¿Qué necesitas?</h2>
+        </div>
+        <button type="button" class="command-close" data-command-close aria-label="Cerrar comandos">Esc</button>
+      </header>
+      <div class="command-input-wrap">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg>
+        <input id="command-input" type="text" autocomplete="off" spellcheck="false" placeholder="Busca en todo o escribe: tarea llamar al banco" aria-label="Buscar o ejecutar un comando" aria-controls="command-results">
+      </div>
+      <div class="command-presets" aria-label="Comandos rápidos">
+        <button type="button" data-command-preset="tarea ">Nueva tarea</button>
+        <button type="button" data-command-preset="evento ">Nuevo evento</button>
+        <button type="button" data-command-preset="gasto ">Nuevo gasto</button>
+        <button type="button" data-command-preset="compra ">Nueva compra</button>
+      </div>
+      <div id="command-results" class="command-results" role="listbox" aria-label="Resultados"></div>
+      <footer class="command-footer">
+        <span><kbd>↑</kbd><kbd>↓</kbd> mover</span>
+        <span><kbd>Enter</kbd> elegir</span>
+        <span>Busca tareas, eventos, compras, viajes, ahorros y gastos</span>
+      </footer>
+    </section>
+  </div>
+
+  <div id="jarvis-toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <input id="data-import-input" type="file" accept="application/json,.json" hidden>
+
+  <!-- AI FLOATING CHAT WIDGET -->
+  <div id="ai-chat-widget">
+    <button class="ai-chat-btn" id="ai-chat-btn-toggle" aria-label="Abrir asistente Jarvis" aria-expanded="false" aria-controls="ai-chat-window-el">
+      <svg viewBox="0 0 24 24">
+        <path d="M19 8h-1.18C17.41 5.66 15 4 12 4S6.59 5.66 6.18 8H5c-1.1 0-2 .9-2 2v3c0 1.1.9 2 2 2h1v2c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2v-2h1c1.1 0 2-.9 2-2v-3c0-1.1-.9-2-2-2zm-9 4H8v-2h2v2zm6 0h-2v-2h2v2z"/>
+      </svg>
+    </button>
+    
+    <div class="ai-chat-window" id="ai-chat-window-el" role="dialog" aria-label="Asistente Jarvis" hidden>
+      <div class="ai-chat-header">
+        <div class="ai-chat-header-title">
+          <svg viewBox="0 0 24 24">
+            <path d="M19 8h-1.18C17.41 5.66 15 4 12 4S6.59 5.66 6.18 8H5c-1.1 0-2 .9-2 2v3c0 1.1.9 2 2 2h1v2c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2v-2h1c1.1 0 2-.9 2-2v-3c0-1.1-.9-2-2-2zm-9 4H8v-2h2v2zm6 0h-2v-2h2v2z"/>
+          </svg>
+          <span data-i18n="ai_chat_title">Asistente Jarvis AI</span>
+        </div>
+      </div>
+      
+      <div class="ai-chat-body" id="ai-chat-body-el" aria-live="polite">
+        <!-- Messages injected dynamically -->
+      </div>
+
+      <div class="ai-chat-chips">
+        <button type="button" class="ai-chip" onclick="quickAiCommand(1)" data-i18n="ai_chip_1">Comprar café</button>
+        <button type="button" class="ai-chip" onclick="quickAiCommand(2)" data-i18n="ai_chip_2">Reunión mañana</button>
+        <button type="button" class="ai-chip" onclick="quickAiCommand(3)" data-i18n="ai_chip_3">Meta laptop</button>
+      </div>
+
+      <div class="ai-chat-input-area">
+        <input type="text" id="ai-chat-input-el" class="ai-chat-input" placeholder="Pregúntame o dame una orden..." data-i18n-placeholder="ai_chat_placeholder">
+        <button class="ai-chat-send" id="ai-chat-send-btn" aria-label="Send Message">
+          <svg viewBox="0 0 24 24">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="jarvis_core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

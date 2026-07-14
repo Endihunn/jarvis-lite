@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.exe
+.env
+desktop.ini
+*.log
+server_config.json
+server_state.json
+.server.pid
+_test_app.js.rej
